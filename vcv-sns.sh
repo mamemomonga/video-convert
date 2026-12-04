@@ -3,7 +3,8 @@
 #
 #   使い方: vcv-sns.sh [オプション] <サブコマンド> <入力ファイル>
 #
-# 出力ファイルは入力と同じディレクトリに「同じベース名 + 新しい拡張子」で作成する。
+# 出力ファイルはカレントディレクトリに「入力と同じベース名 + 新しい拡張子」で作成する。
+# (入力がカレントディレクトリにあれば入力と同じ場所、別のディレクトリにあればカレントディレクトリ)
 # 出力パスが入力と同じになる場合は、ベース名に "_<サブコマンド>" を付ける。
 #
 # 映像・音声のビットレートやエンコーダはサブコマンドごとに cmd_<サブコマンド>
@@ -60,12 +61,14 @@ need() { command -v "$1" >/dev/null 2>&1 || die "$1 が見つかりません"; }
 # 出力パスを決める: out_path <入力> <拡張子> <サブコマンド>
 out_path() {
 	local in=$1 ext=$2 sub=$3
-	local dir base out
-	dir=$(cd "$(dirname "$in")" && pwd)
+	local indir dir base out
+	indir=$(cd "$(dirname "$in")" && pwd -P)
+	dir=$(pwd -P)   # 出力先は常にカレントディレクトリ
 	base=$(basename "$in")
 	base=${base%.*}
 	out="$dir/$base.$ext"
-	if [ "$out" = "$dir/$(basename "$in")" ]; then
+	# 入力と同じファイルになる場合は上書きしないよう名前を変える
+	if [ "$out" = "$indir/$(basename "$in")" ]; then
 		out="$dir/${base}_${sub}.$ext"
 	fi
 	if [ -e "$out" ] && [ "$OVERWRITE" -ne 1 ]; then
